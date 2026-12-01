@@ -160,7 +160,7 @@ test_ustring()
     OIIO_CHECK_EQUAL(ustring::from_unique(foostr), foo);
 
     // std::hash
-    OIIO_CHECK_EQUAL(std::hash<ustring> {}(foo), foo.hash());
+    OIIO_CHECK_EQUAL(std::hash<ustring> {}(foo), size_t(foo.hash()));
 
     // string literals
     auto whichtype = "foo"_us;
@@ -200,7 +200,7 @@ test_ustringhash()
         std::is_trivially_copy_constructible<OIIO::ustringhash>());
     OIIO_CHECK_ASSERT(std::is_trivially_move_assignable<OIIO::ustringhash>());
 
-    OIIO_CHECK_EQUAL(sizeof(ustringhash), sizeof(size_t));
+    OIIO_CHECK_EQUAL(sizeof(ustringhash), sizeof(ustringhash::hash_t));
 
     // Make two ustringhash's from strings
     ustringhash hfoo("foo"), hbar("bar");
@@ -244,6 +244,9 @@ test_ustringhash()
     // Check ==, != with strings, and with ustring's
     OIIO_CHECK_EQUAL(hfoo, "foo");
     OIIO_CHECK_NE(hbar, "foo");
+    OIIO_CHECK_ASSERT(!(hfoo != "foo"));
+    OIIO_CHECK_EQUAL(ustringhash(), "");
+    OIIO_CHECK_EQUAL(hfoo.hash(), Strutil::strhash64("foo"));
     // OIIO_CHECK_EQUAL(hfoo, std::string("foo"));
     // OIIO_CHECK_NE(hbar, std::string("foo"));
     OIIO_CHECK_EQUAL(hfoo, foo);
@@ -258,7 +261,7 @@ test_ustringhash()
     OIIO_CHECK_EQUAL(ustringhash().hash(), 0);
 
     // std::hash
-    OIIO_CHECK_EQUAL(std::hash<ustringhash> {}(hfoo), hfoo.hash());
+    OIIO_CHECK_EQUAL(std::hash<ustringhash> {}(hfoo), size_t(hfoo.hash()));
 
     // formatting string
     OIIO_CHECK_EQUAL(Strutil::fmt::format("{}", hfoo), "foo");
@@ -294,11 +297,18 @@ benchmark_threaded_ustring_creation()
 {
     // prepare the strings we will turn into ustrings to avoid
     // including snprintf in the benchmark
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+    strings.resize(iterations);
+#else
     strings.resize(wedge ? iterations : iterations / numthreads);
+#endif
     int i = 0;
     for (auto& s : strings)
         snprintf(s.data(), s.size(), "%d", i++);
 
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+    create_lotso_ustrings(iterations);
+#else
     if (wedge) {
         timed_thread_wedge(create_lotso_ustrings, numthreads, iterations,
                            ntrials);
@@ -307,6 +317,7 @@ benchmark_threaded_ustring_creation()
                            ntrials,
                            numthreads /* just this one thread count */);
     }
+#endif
     OIIO_CHECK_ASSERT(true);  // If we make it here without crashing, pass
 }
 

@@ -150,8 +150,18 @@ main(int argc, char** argv)
 
     std::cout << "hw threads = " << Sysutil::hardware_concurrency() << "\n";
 
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+    OIIO_CHECK_EQUAL(Sysutil::hardware_concurrency(), 1u);
+    thread_pool* pool = default_thread_pool();
+    OIIO_CHECK_EQUAL(pool->size(), 0);
+    pool->resize(4);
+    OIIO_CHECK_EQUAL(pool->size(), 0);
+    auto task = pool->push([](int worker) { return worker; });
+    OIIO_CHECK_EQUAL(task.get(), -1);
+#else
     time_thread_group();
     time_thread_pool();
+#endif
 
     return unit_test_failures;
 }

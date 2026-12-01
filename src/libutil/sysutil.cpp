@@ -593,7 +593,11 @@ Sysutil::put_in_background(int argc, char* argv[])
 unsigned int
 Sysutil::hardware_concurrency()
 {
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+    return 1;
+#else
     return std::thread::hardware_concurrency();
+#endif
 }
 
 

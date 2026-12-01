@@ -98,6 +98,7 @@ OIIO_NAMESPACE_3_1_BEGIN
 // compatibility.
 
 
+#if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
 static int
 threads_default()
 {
@@ -107,6 +108,7 @@ threads_default()
         n = Sysutil::hardware_concurrency();
     return n;
 }
+#endif
 
 
 
@@ -138,8 +140,12 @@ public:
     // nThreads must be >= 0
     void resize(int nThreads)
     {
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        nThreads = 0;  // push() runs tasks inline without worker threads
+#else
         if (nThreads < 0)
             nThreads = std::max(1, int(threads_default()) - 1);
+#endif
         if (!this->isStop && !this->isDone) {
             int oldNThreads = size();
             if (oldNThreads

@@ -308,7 +308,8 @@ namespace pvt {
 void
 set_exr_threads()
 {
-    static int exr_threads = 0;  // lives in exrinput.cpp
+#if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
+    static int exr_threads = 0;
     static spin_mutex exr_threads_mutex;
 
     int oiio_threads = 1;
@@ -327,7 +328,7 @@ set_exr_threads()
         Imf::setGlobalThreadCount(exr_threads);
     }
 
-#if OPENEXR_CODED_VERSION < 30108 && defined(_WIN32)
+#    if OPENEXR_CODED_VERSION < 30108 && defined(_WIN32)
     // If we're ever in this function, which we would be any time we use
     // openexr threads, also proactively ensure that we exit the application,
     // we force the OpenEXR threadpool to shut down because their destruction
@@ -344,7 +345,8 @@ set_exr_threads()
             IlmThread::ThreadPool::globalThreadPool().setNumThreads(0);
         });
     });
-#endif
+#    endif
+#endif  // Emscripten without pthreads
 }
 
 }  // namespace pvt

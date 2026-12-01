@@ -368,7 +368,8 @@ namespace {
 
 // clang-format off
 #ifdef _LIBCPP_VERSION
-#ifdef _LIBCPP_ALTERNATE_STRING_LAYOUT
+#if defined(_LIBCPP_ALTERNATE_STRING_LAYOUT) \
+    || defined(_LIBCPP_ABI_ALTERNATE_STRING_LAYOUT)
 struct libcpp_string__long {
     std::string::pointer __data_;
     std::string::size_type __size_;
@@ -450,8 +451,8 @@ ustring::TableRep::TableRep(string_view strref, ustring::hash_t hash)
     // libc++ uses a different std::string representation than gcc.  For
     // long char sequences, it's two size_t's (capacity & length) followed
     // by the pointer to allocated characters. (Gory detail: see the
-    // definitions above for how it varies slightly with endianness and
-    // _LIBCPP_ALTERNATE_STRING_LAYOUT.)  For short enough sequences, it's a
+    // definitions above for how it varies with endianness and the active
+    // libc++ string ABI.)  For short enough sequences, it's a
     // single byte length followed immediately by the chars (the total being
     // the same size as the long string).  There's no savings of space or
     // allocations to be had for short strings, so we just let those behave

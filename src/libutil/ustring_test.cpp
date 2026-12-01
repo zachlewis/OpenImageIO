@@ -100,6 +100,12 @@ test_ustring()
     OIIO_CHECK_EQUAL(string_view(foo), "foo");
     OIIO_CHECK_EQUAL(std::string(foo), "foo");
 
+    // Exercise both short and long std::string representations.
+    for (size_t length : { 10, 11, 12, 22, 23, 24, 64 }) {
+        const std::string expected(length, 'x');
+        OIIO_CHECK_EQUAL(ustring(expected).string(), expected);
+    }
+
     // assignment, clear
     ustring foo2;
     foo2 = foo;

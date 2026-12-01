@@ -37,6 +37,7 @@
 #include <OpenImageIO/fmath.h>
 #include <OpenImageIO/span.h>
 #include <algorithm>
+#include <limits>
 
 namespace dpx {
 	template <typename DATA>
@@ -290,23 +291,30 @@ namespace dpx {
 		}
 	}
 
-	static inline int64_t QueryRGBBufferSizeInternal(const Descriptor desc, const size_t pixels, const size_t bytes) {
+	static inline int64_t QueryRGBBufferSizeInternal(const Descriptor desc,
+													 const uint64_t pixels, const int bytes) {
+		// The sign indicates whether conversion needs a separate buffer.
+		auto buffer_size = [pixels, bytes](int components) -> int64_t {
+			return std::min<uint64_t>(
+				OIIO::clamped_mult64(pixels, components * bytes),
+				std::numeric_limits<int64_t>::max());
+		};
 		switch (desc) {
 			//case kCompositeVideo:	// FIXME: can this be translated to RGB?
 			case kCbYCrY:	// 4:2:2 -> RGB, requires allocation
-				return pixels * 3 * bytes;
+				return buffer_size(3);
 				
 			case kCbYCr:	// 4:4:4 -> RGB, can get away with swiveling
 			case kRGB:		// redundant
-				return pixels * -3 * bytes;
+				return -buffer_size(3);
 				
 			case kCbYACrYA:	// 4:2:2:4 -> RGBA, requires allocation
-				return pixels * 4 * bytes;
+				return buffer_size(4);
 				
 			case kCbYCrA:	// 4:4:4:4 -> RGBA, can get away with swiveling
 			case kRGBA:		// redundant
 			case kABGR:		// only needs swapping
-				return pixels * -4 * bytes;
+				return -buffer_size(4);
 				
             // Added by lg, does this work?
             case kRed:
@@ -315,7 +323,7 @@ namespace dpx {
             case kAlpha:
             case kLuma:
             case kDepth:
-                return pixels * 1 * bytes;
+                return buffer_size(1);
 			// all the rest is either irrelevant, invalid or unsupported
 			/*case kUserDefinedDescriptor:
 			case kColorDifference:
